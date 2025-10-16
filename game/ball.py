@@ -14,16 +14,40 @@ class Ball:
         self.velocity_x = random.choice([-5, 5])
         self.velocity_y = random.choice([-3, 3])
 
-    def move(self):
-        self.x += self.velocity_x
-        self.y += self.velocity_y
+    def move(self, player_paddle=None, ai_paddle=None):
+        # Predict next position
+        next_x = self.x + self.velocity_x
+        next_y = self.y + self.velocity_y
+        ball_rect = pygame.Rect(next_x, next_y, self.width, self.height)
 
-        if self.y <= 0 or self.y + self.height >= self.screen_height:
-            self.velocity_y *= -1
-
-    def check_collision(self, player, ai):
-        if self.rect().colliderect(player.rect()) or self.rect().colliderect(ai.rect()):
+        # Paddle collisions first
+        if player_paddle and ball_rect.colliderect(player_paddle.rect()):
             self.velocity_x *= -1
+            next_x = player_paddle.x + player_paddle.width  # prevent sticking
+            if hasattr(self, "sound_paddle"):
+                self.sound_paddle.play()
+
+        if ai_paddle and ball_rect.colliderect(ai_paddle.rect()):
+            self.velocity_x *= -1
+            next_x = ai_paddle.x - self.width
+            if hasattr(self, "sound_paddle"):
+                self.sound_paddle.play()
+
+        # Wall collisions
+        if next_y <= 0:
+            self.velocity_y *= -1
+            next_y = 0
+            if hasattr(self, "sound_wall"):
+                self.sound_wall.play()
+        elif next_y + self.height >= self.screen_height:
+            self.velocity_y *= -1
+            next_y = self.screen_height - self.height
+            if hasattr(self, "sound_wall"):
+                self.sound_wall.play()
+
+        # Apply the position update
+        self.x = next_x
+        self.y = next_y
 
     def reset(self):
         self.x = self.original_x
